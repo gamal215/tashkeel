@@ -1,0 +1,13 @@
+{
+  "name": "tashkeel",
+  "version": "0.1.0",
+  "description": "تشكيل — مولّد تدريبات التشكيل للمدرسة الابتدائية: حركات الأواخر بالقاعدة، والحركات الداخلية من البنك، يعمل دون اتصال",
+  "type": "module",
+  "main": "./dist/tashkeel.js",
+  "files": ["dist", "src", "test", "demo", "README.md", "LICENSE", "NOTICE", "CITATION.cff"],
+  "scripts": { "test": "node test/test.mjs && node test/heldout.mjs && node test/heldout2.mjs" },
+  "keywords": ["arabic", "tashkeel", "education", "elementary", "offline"],
+  "author": "جمال أيمن",
+  "license": "Apache-2.0",
+  "devDependencies": { "esbuild": "^0.25.0" }
+}
