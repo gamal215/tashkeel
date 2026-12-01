@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تشكيل — مولّد تدريبات التشكيل</title>
+<style>
+  :root { --ink:#23201d; --soft:#6b645c; --line:#e5dfd7; --bg:#fbfaf7; --accent:#2c5f7a; --warn:#8a5a00; --chip:#eef4f7; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Amiri","Scheherazade New","Noto Naskh Arabic","Times New Roman",serif; line-height:1.9; }
+  main { max-width:1000px; margin:0 auto; padding:40px 24px 80px; }
+  h1 { font-size:2.1rem; margin:0 0 4px; font-weight:700; }
+  .sub { color:var(--soft); margin:0 0 28px; font-size:1.02rem; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:14px; padding:20px; margin-bottom:22px; }
+  .row { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; }
+  label { display:block; font-size:.85rem; color:var(--soft); margin-bottom:6px; }
+  input,select { font:inherit; font-size:1.05rem; padding:8px 10px; border:1px solid var(--line);
+    border-radius:9px; background:#fff; color:var(--ink); min-width:90px; }
+  button { font:inherit; font-size:1.05rem; padding:9px 22px; border-radius:9px; border:1px solid var(--accent);
+    background:var(--accent); color:#fff; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--accent); }
+  button:hover { filter:brightness(1.06); }
+  .item { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin-bottom:14px; }
+  .item .head { display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+  .item .q { font-size:1.05rem; }
+  .item .body { font-size:1.6rem; margin:8px 0; }
+  .item .tag { color:var(--soft); font-size:.82rem; white-space:nowrap; }
+  .choices { display:flex; flex-wrap:wrap; gap:10px; margin-top:6px; }
+  .ch { background:var(--chip); border-radius:9px; padding:3px 16px; font-size:1.35rem; }
+  .sub-word { margin:8px 0; font-size:1.4rem; }
+  .key { border-top:1px dashed var(--line); margin-top:10px; padding-top:8px; }
+  .key .a { color:var(--accent); font-size:1.15rem; font-weight:700; }
+  .key .r { color:var(--warn); font-size:.9rem; line-height:1.6; }
+  .keyrow { margin:3px 0; }
+  .meta { color:var(--soft); font-size:.9rem; }
+  @media print { .noprint { display:none; } body { background:#fff; } }
+</style>
+<main>
+  <h1>تشكيل</h1>
+  <p class="sub">مولّد تدريبات التشكيل: أكمل حركة آخر الكلمة بالقاعدة (مع سبب الإعراب)، أو الحركة الناقصة داخل الكلمة من البنك، أو شكّل أواخر جملة كاملة. كل إجابة معها سببها، والمبني يُعرض جاهزًا. يعمل في الصفحة نفسها بلا خادم.</p>
+
+  <div class="panel noprint">
+    <div class="row">
+      <div>
+        <label>نوع التدريب</label>
+        <select id="type">
+          <option value="mixed">مختلط</option>
+          <option value="ending">حركة آخر الكلمة</option>
+          <option value="interior">الحركة الناقصة</option>
+          <option value="sentence">أواخر جملة كاملة</option>
+        </select>
+      </div>
+      <div>
+        <label>عدد الأسئلة</label>
+        <input id="count" type="number" value="8" min="1" max="30">
+      </div>
+      <div>
+        <label>المستوى</label>
+        <select id="level">
+          <option value="1">١ — أول</option>
+          <option value="2">٢ — أوسط</option>
+          <option value="3" selected>٣ — أعلى</option>
+        </select>
+      </div>
+      <div>
+        <label>البذرة</label>
+        <input id="seed" type="number" value="1" min="0">
+      </div>
+      <button id="go">أنشئ الورقة</button>
+      <button id="keybtn" class="ghost">إظهار المفتاح</button>
+    </div>
+  </div>
+
+  <div id="out"></div>
+  <p class="meta">يعمل دون اتصال بعد فتح الصفحة. المعاملات: <span dir="ltr">?type=&count=&level=&seed=&key=1&auto=1</span></p>
+</main>
+<script src="../dist/tashkeel.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const TYPE_NAME = { ending:'حركة الآخر', interior:'حركة داخلية', sentence:'جملة كاملة' };
+const state = { showKey: false, result: null };
+
+function renderItem(it, n) {
+  const d = document.createElement('div');
+  d.className = 'item';
+  let inner = `<div class="head"><span class="q">${n}. ${it.prompt}</span><span class="tag">${TYPE_NAME[it.type]} · مستوى ${it.level}</span></div>`;
+  inner += `<div class="body">${it.text}</div>`;
+  if (it.type === 'sentence') {
+    for (const w of it.items) {
+      inner += `<div class="sub-word">${w.stem} <span class="choices">${w.choices.map((c) => `<span class="ch">${c}</span>`).join('')}</span></div>`;
+    }
+    if (it.fixed.length) inner += `<div class="meta">مبني (جاهز): ${it.fixed.map((f) => f.word).join('، ')}</div>`;
+  } else {
+    inner += `<div class="choices">${it.choices.map((c) => `<span class="ch">${c}</span>`).join('')}</div>`;
+  }
+  if (state.showKey) {
+    inner += `<div class="key">`;
+    if (it.type === 'sentence') {
+      inner += it.items.map((w) => `<div class="keyrow"><span class="a">${w.word}</span> <span class="r">${w.reason}</span></div>`).join('');
+      inner += it.fixed.map((f) => `<div class="keyrow"><span class="a">${f.word}</span> <span class="r">${f.reason}</span></div>`).join('');
+    } else {
+      inner += `<div class="a">الإجابة: ${it.answerWord}</div><div class="r">${it.reason}</div>`;
+    }
+    inner += `</div>`;
+  }
+  d.innerHTML = inner;
+  return d;
+}
+
+function build() {
+  state.result = Tashkeel.generate({ type: $('type').value, count: +$('count').value, level: +$('level').value, seed: +$('seed').value });
+  render();
+}
+function render() {
+  $('out').innerHTML = '';
+  if (!state.result) return;
+  state.result.forEach((it, i) => $('out').appendChild(renderItem(it, i + 1)));
+  $('keybtn').textContent = state.showKey ? 'إخفاء المفتاح' : 'إظهار المفتاح';
+}
+$('go').onclick = build;
+$('keybtn').onclick = () => { state.showKey = !state.showKey; render(); };
+
+const q = new URLSearchParams(location.search);
+if (q.get('type')) $('type').value = q.get('type');
+if (q.get('count')) $('count').value = q.get('count');
+if (q.get('level')) $('level').value = q.get('level');
+if (q.get('seed')) $('seed').value = q.get('seed');
+if (q.get('key') === '1') state.showKey = true;
+if (q.get('auto') === '1') build();
+      </script>
